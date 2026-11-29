@@ -19,6 +19,9 @@ type CampaignStats struct {
 	FeatureScoreSum         map[string]int
 	CommentsNonEmpty        int
 	MissingFeaturesNonEmpty int
+	// FollowUp is submissions that went beyond a rating-only answer
+	// (categories, feature interest, or a non-empty comment).
+	FollowUp int
 }
 
 // Aggregate folds stored rows into dashboard gauges. campaigns lists ids that
@@ -46,6 +49,7 @@ func Aggregate(rows []Record, campaigns []string) Stats {
 			platform = UnknownPlatform
 		}
 		cs.Platforms[platform]++
+		hasFollowUp := len(row.Categories) > 0
 		for _, category := range row.Categories {
 			cs.Categories[string(category)]++
 		}
@@ -53,6 +57,7 @@ func Aggregate(rows []Record, campaigns []string) Stats {
 			if level < MinFeatureInterest || level > MaxFeatureInterest {
 				continue
 			}
+			hasFollowUp = true
 			feature := string(idea)
 			levels := cs.FeatureLevels[feature]
 			if levels == nil {
@@ -64,9 +69,13 @@ func Aggregate(rows []Record, campaigns []string) Stats {
 		}
 		if strings.TrimSpace(row.Comment) != "" {
 			cs.CommentsNonEmpty++
+			hasFollowUp = true
 		}
 		if strings.TrimSpace(row.MissingFeatures) != "" {
 			cs.MissingFeaturesNonEmpty++
+		}
+		if hasFollowUp {
+			cs.FollowUp++
 		}
 	}
 	return out

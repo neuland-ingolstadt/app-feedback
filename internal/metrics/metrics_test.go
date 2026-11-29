@@ -38,6 +38,7 @@ func TestHandlerExportsGaugesWithoutCommentText(t *testing.T) {
 		`app_feedback_feature_interest_score_sum{campaign="campaign-a",feature="digitalId"} 3`,
 		`app_feedback_comments_nonempty{campaign="campaign-a"} 1`,
 		`app_feedback_missing_features_nonempty{campaign="campaign-a"} 0`,
+		`app_feedback_followup{campaign="campaign-a"} 1`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s\nbody:\n%s", want, body)
