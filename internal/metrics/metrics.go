@@ -81,6 +81,11 @@ var (
 		"Submissions whose missing-features note is non-empty. Note text is not exported.",
 		[]string{"campaign"}, nil,
 	)
+	followUpDesc = prometheus.NewDesc(
+		"app_feedback_followup",
+		"Submissions that went beyond a rating-only answer (categories, feature interest, or a comment).",
+		[]string{"campaign"}, nil,
+	)
 )
 
 func (c *collector) Describe(ch chan<- *prometheus.Desc) {
@@ -93,6 +98,7 @@ func (c *collector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- featureSumDesc
 	ch <- commentsDesc
 	ch <- missingDesc
+	ch <- followUpDesc
 }
 
 func (c *collector) Collect(ch chan<- prometheus.Metric) {
@@ -126,6 +132,7 @@ func (c *collector) Collect(ch chan<- prometheus.Metric) {
 		}
 		must(ch, commentsDesc, cs.CommentsNonEmpty, campaign)
 		must(ch, missingDesc, cs.MissingFeaturesNonEmpty, campaign)
+		must(ch, followUpDesc, cs.FollowUp, campaign)
 	}
 }
 

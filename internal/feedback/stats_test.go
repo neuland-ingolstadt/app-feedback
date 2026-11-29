@@ -51,9 +51,16 @@ func TestAggregateCountsSnapshotNotUpserts(t *testing.T) {
 	if a.CommentsNonEmpty != 1 || a.MissingFeaturesNonEmpty != 1 {
 		t.Fatalf("text counts: comments=%d missing=%d", a.CommentsNonEmpty, a.MissingFeaturesNonEmpty)
 	}
+	// Both campaign-a rows have categories (and the first also has comment/features).
+	if a.FollowUp != 2 {
+		t.Fatalf("follow-up: %d", a.FollowUp)
+	}
 
 	if stats.Campaigns["campaign-b"].Total != 1 || stats.Campaigns["campaign-b"].FeatureScoreSum["mensaPayment"] != 3 {
 		t.Fatalf("campaign-b: %+v", stats.Campaigns["campaign-b"])
+	}
+	if stats.Campaigns["campaign-b"].FollowUp != 1 {
+		t.Fatalf("campaign-b follow-up: %d", stats.Campaigns["campaign-b"].FollowUp)
 	}
 	empty := stats.Campaigns["campaign-empty"]
 	if empty == nil || empty.Total != 0 || empty.RatingCounts[3] != 0 || empty.Categories["bugs"] != 0 {
@@ -72,5 +79,19 @@ func TestAggregateIgnoresBlankText(t *testing.T) {
 	cs := stats.Campaigns["campaign-a"]
 	if cs.CommentsNonEmpty != 0 || cs.MissingFeaturesNonEmpty != 0 || cs.Platforms["web"] != 1 {
 		t.Fatalf("unexpected: %+v", cs)
+	}
+	if cs.FollowUp != 0 {
+		t.Fatalf("rating-only should not count as follow-up: %+v", cs)
+	}
+}
+
+func TestAggregateFollowUpIgnoresRatingOnly(t *testing.T) {
+	stats := Aggregate([]Record{
+		{Campaign: "campaign-a", Rating: 5, Platform: "ios"},
+		{Campaign: "campaign-a", Rating: 2, Comment: "needs work", Platform: "web"},
+	}, nil)
+	cs := stats.Campaigns["campaign-a"]
+	if cs.Total != 2 || cs.FollowUp != 1 {
+		t.Fatalf("want 1 follow-up of 2: %+v", cs)
 	}
 }
